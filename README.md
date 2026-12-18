@@ -1,32 +1,36 @@
-# Xilon Alpha 10.1 "AEGIS-REDUNDANT"
+# Xilon Alpha 10.1 — AEGIS-REDUNDANT
 
-**Simulator numeric complet pentru un sistem hibrid de protecție termică (TPS) destinat reintrării hipersonice la Mach 36.**
+Simulator numeric experimental cu 72 de celule, control proporțional-integral al răcirii și câmp magnetic variabil. Profilul Mach este impus, de la 36 la 10. Modelul nu a fost validat experimental.
 
-Combinație inovatoare de:
-- Răcire activă prin transpirație cu azot lichid (25 kg rezervor)
-- Scut magnetohidrodinamic (MHD) cu overdrive la 6 Tesla
-- Material structural: Hafniu-Carbon-Azot (Hf-C-N), 65 mm grosime
-- Control PID per celulă + failover automat
+## Rulare și teste
 
-### Rezultate simulare (B = 1.2 T nominal)
-- Consum azot: **21.995 kg** (rămân 3.005 kg)
-- Temperatură maximă nas: stabilizată ~2500 K
-- Temperatură coadă: ~2604 K
-- Safety_Mode: niciodată activat
+Din directorul proiectului, cu g++ C++17 și Python 3, rulează în Bash
 
-### Caracteristici
-- Grid 12×6 celule cu control independent
-- Ecuații complete de bilanț termic (conducție, radiație, flux hipersonic)
-- Model MHD bazat pe numărul Stuart
-- Logging complet în CSV
-- Stabil numeric (DT = 0.01 s)
-
-### Fișiere incluse
-- `Molecular.cpp` — codul sursă complet (C++)
-- `xilon_final_report.csv` — rezultatele simulării complete (10.001 linii)
-- `simulation_results.md` — rezumat tehnic al simulărilor
-
-### Cum se rulează
 ```bash
-g++ Molecular.cpp -o xilon -std=c++17 -O2
-./xilon
+python3 test_xilon.py -v
+out=$(mktemp -d)
+g++ -std=c++17 -O2 -x c++ 'C++ code' -o "$out/xilon"
+echo "$out"
+mkdir "$out/normal" "$out/defect"
+(cd "$out/normal" && ../xilon)
+(cd "$out/defect" && ../xilon --stuck-valve)
+```
+
+Fiecare rulare rescrie xilon_final_report.csv în directorul curent. Opțiunea --stuck-valve blochează de la început valva celulei [0][0]. Modul de siguranță depinde de temperatura de la începutul pasului. Dezactivarea lui nu înseamnă că valva s-a reparat.
+
+## Interpretare
+
+Fișierul conține 10 001 actualizări, etichetate de la 0 la 100 s inclusiv. Time indică începutul pasului de 0,01 s. Temperaturile în K și rezerva Fuel în kg sunt raportate după actualizare. Tesla este comanda pentru pasul următor. Safety_Mode indică intervenția la defect în pasul curent.
+
+Vezi [rezultatele](Rezultate%20Simulari) și [licența](LICENSE). Cele opt teste verifică proprietăți software. Pentru validare fizică lipsesc măsurători independente comparabile și incertitudinile lor.
+
+## Descărcări și rapoarte
+
+- [Pachetul auditat cu surse, teste și rezultate](Xilon-audit.zip)
+- [Date CSV și grafice HTML pentru ambele scenarii](rezultate/) — descarcă fișierele HTML și deschide-le local.
+- [Episoadele de activare a modului de siguranță](rezultate/episoade.csv)
+- [Documentație în engleză](Readme%20En)
+
+### Istoric
+
+[Rapoartele PDF în română](arhiva/Xilon-RO.pdf) și [engleză](arhiva/Xilon-EN.pdf) descriu versiunea inițială 8f68e65, înaintea corecțiilor. [Pachetul inițial](arhiva/Xilon.zip) include scripturile de analiză și generare a rapoartelor. [Versiunea intermediară](arhiva/Xilon-corectat.zip) precedă auditul tranzițiilor.

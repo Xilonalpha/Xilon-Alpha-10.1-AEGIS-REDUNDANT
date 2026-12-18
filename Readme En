@@ -1,38 +1,12 @@
-# Xilon Alpha 10.1 "AEGIS-REDUNDANT"
+# Xilon Alpha 10.1 — AEGIS-REDUNDANT
 
-**Advanced Hypersonic Thermal Protection System Simulator**
+Experimental 72-cell numerical model with a prescribed Mach profile and variable field. Physical accuracy remains unverified.
 
-Xilon Alpha 10.1 is a high-fidelity numerical simulator for a hybrid active thermal protection system (TPS) designed for extreme atmospheric reentry at **Mach 36**.
+Run the Bash commands in README.md with Python 3 and a C++17 compiler. The source file is named C++ code. Each run replaces xilon_final_report.csv in its working directory. Time labels the start of each update. Temperatures and reserve are post-update values and Tesla is the next command.
 
-### Key Features
+The default run uses 2.1725 kg of nitrogen and peaks at 2833.91 K at the nose. With --stuck-valve cell [0][0] stays blocked throughout. Safety_Mode first activates at 79.10 s and is active for 612 samples. Both runs stay within 1.2–6 T. The historical nominal consumption of 21.995 kg remains unverified.
 
-- **Active Transpiration Cooling** using liquid nitrogen (25 kg reservoir)
-- **Magnetohydrodynamic (MHD) Plasma Shield** with emergency overdrive up to **6 Tesla**
-- **Hafnium-Carbon-Nitride (Hf-C-N)** structural plates, 65 mm thick
-- **Per-cell PID controller** for intelligent coolant flow management
-- **Automatic failover system** – switches to full MHD protection if valves fail or fuel is low
-- **12×6 cell grid** with inter-cell thermal conduction
-- Full thermodynamic balance: convective heating, radiation, conduction, and active cooling
-
-### Simulation Results (Nominal Mode – B = 1.2 T)
-
-- Total nitrogen consumed: **21.995 kg** (3.005 kg remaining)
-- Peak Nose temperature: stabilized around **2500 K**
-- Peak Tail temperature: **~2604 K**
-- Safety Mode (MHD Overdrive): never activated
-- Numerical stability: fully stable with Δt = 0.01 s
-
-### Overdrive Mode (B = 6 T)
-
-When activated, the MHD shield dramatically reduces heat flux (over 99% reduction in some cases), keeping temperatures on the entire grid below **400 K** with minimal coolant usage.
-
-### Technical Highlights
-
-- Real-time per-cell PID control
-- Stuart number-based MHD shielding model
-- Stefan-Boltzmann radiation modeling
-- Row-dependent heat flux distribution
-- Complete CSV logging for post-processing
+The eight software tests cover repeatability, CSV data and errors, command bounds, default results, fault response and recovery, and invalid arguments.
 
 ### Purpose
 
@@ -41,10 +15,3 @@ This is an **open-source research and educational project** developed by an inde
 The code is released under the **GNU Affero General Public License v3.0 (AGPLv3)**.
 
 **Commercial licensing** is available for companies or organizations interested in closed-source integration or custom development. Please contact me for details.
-
-### Repository Contents
-
-- `Agesis.cpp` – Complete C++ source code
-- `xilon_final_report.csv` – Full simulation log (10,001 entries)
-- `simulation_results.md` – Detailed simulation analysis
-- `LICENSE` – AGPLv3 license

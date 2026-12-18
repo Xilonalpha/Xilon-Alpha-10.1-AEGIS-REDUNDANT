@@ -1,22 +1,20 @@
+# Xilon Alpha 10.1 — rezultate după corectare
 
-### 2. `simulation_results.md`
+GCC 14.2.0, C++17, -O2. Ambele scenarii folosesc câmp variabil între 1,20 și 6,00 T. Valorile sunt calculate din CSV, cu precizia exportului.
 
-```markdown
-# Rezultate simulări Xilon Alpha 10.1
+| Scenariu | Maxim nas (K) | Etichetă maxim (s) | Azot consumat (kg) | Rezervă finală (kg) | Pași cu Safety_Mode activ |
+|---|---:|---:|---:|---:|---:|
+| Normal | 2833,91 | 91,86 | 2,1725 | 22,8275 | 0 |
+| --stuck-valve | 2703,01 | 79,33 | 0,4880 | 24,5120 | 612 |
 
-## 1. Simulare nominală (B = 1.2 T)
-- Consum azot: 21.995 kg
-- T_Nose maxim: ~2873 K (stabilizat la ~2500 K)
-- T_Tail maxim: ~2604 K
-- Safety_Mode: 0 (nu s-a activat)
+Prima intervenție apare la eticheta 79,10 s. Cele 612 înregistrări active pot include intervale distincte. Modelul aplică o compensare la defect. Temperatura mai mică din acest scenariu nu demonstrează că o defecțiune reală ar fi benefică.
 
-## 2. Simulare cu B = 6 T (MHD Overdrive)
-- Consum azot: foarte redus (~16.78 kg)
-- Temperaturi maxime pe grid: sub 381 K
-- Flux termic efectiv: redus cu peste 99%
+În versiunea 8f68e65, rularea implicită consuma 2,2013 kg și raporta 1,19–6,05 T. Valoarea istorică de 21,995 kg pentru 1,2 T nominal nu a fost reprodusă. Proveniența acesteia rămâne necunoscută.
 
-## 3. Efect Lorentz la B = 6 T
-- Forță maximă la nas: 5.29 × 10⁶ N/m³
-- Reducere dramatică a fluxului termic
+## Audit de trasabilitate și interpretare
 
-Toate simulările confirmă robustețea sistemului „AEGIS-REDUNDANT”.
+În istoricul ramurii main până la 8f68e65, valoarea 21,995 kg apare prima dată în README la 0b520fd, înainte de introducerea sursei la 3cfc9db. Este reluată în a58f27e și 8f68e65. Nu există un CSV istoric în aceste revizii care să permită verificarea calculului.
+
+La 79,10 s, celula cu valva blocată este mai caldă decât în rularea normală (2700,59 față de 2665,25 K). În timpul intervenției, codul reduce direct încălzirea locală prin factorul safety_boost și modifică separat comanda magnetică globală pentru pasul următor. Maximele apar la momente diferite. Diferența dintre ele include efectele ambelor mecanisme și nu izolează efectul valvei.
+
+Grupând rândurile consecutive cu Safety_Mode egal cu 1, rezultă 529 de episoade în 612 pași activi. Dintre acestea, 527 durează un singur pas de 0,01 s. Logica folosește un singur prag pentru activare și revenire. Comutarea repetată în jurul pragului este o limită a interpretării. Valva rămâne blocată. Testele verifică regulile implementate, fără să demonstreze stabilitatea sau fiabilitatea fizică.

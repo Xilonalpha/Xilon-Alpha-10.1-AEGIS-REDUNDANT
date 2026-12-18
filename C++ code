@@ -7,6 +7,7 @@
  */
 
 #include <iostream>
+#include <string_view>
 #include <vector>
 #include <cmath>
 #include <algorithm>
@@ -14,6 +15,7 @@
 #include <fstream>
 
 namespace Xilon {
+    constexpr double MIN_FIELD = 1.2, MAX_FIELD = 6.0;
     const double DT = 0.01; 
     const double MAX_COOLANT = 25.0; 
     const double TARGET_TEMP = 2500.0;
@@ -38,11 +40,12 @@ public:
 
     XilonAegis() {
         grid.resize(Xilon::ROWS, std::vector<Cell>(Xilon::COLS));
+        csv.exceptions(std::ios::failbit | std::ios::badbit);
         csv.open("xilon_final_report.csv");
         csv << "Time,Mach,Tesla,T_Nose,T_Tail,Fuel,Safety_Mode\n";
     }
 
-    ~XilonAegis() { if(csv.is_open()) csv.close(); }
+
 
     void process(double time, double mach, double &tesla) {
         std::vector<std::vector<double>> next_temp(Xilon::ROWS, std::vector<double>(Xilon::COLS));
@@ -63,8 +66,12 @@ public:
                 if (err > 0 && fuel > 0 && !cell.valve_stuck) {
                     cell.integral += err * Xilon::DT;
                     cell.coolant_flow = std::clamp(0.00045 * err + 0.00004 * cell.integral, 0.0, 0.7);
-                    fuel -= cell.coolant_flow * Xilon::CELL_AREA * Xilon::DT;
+                    const double scale = Xilon::CELL_AREA * Xilon::DT;
+                    const double used = std::min(fuel, cell.coolant_flow * scale);
+                    fuel -= used;
+                    cell.coolant_flow = used / scale;
                 } else if (cell.valve_stuck && err > 200) {
+                    cell.coolant_flow = 0.0;
                     // COMPENSARE: Dacă valva e blocată, forțăm MHD
                     safety_boost = 1.8; 
                     emergency_active = true;
@@ -94,20 +101,25 @@ public:
         // Update Grid & fail-safe magnetic general
         for (int r = 0; r < Xilon::ROWS; ++r)
             for (int c = 0; c < Xilon::COLS; ++c) grid[r][c].temp = next_temp[r][c];
-         if (emergency_active || fuel < 3.0 || mach > 25.0) {
-            if (tesla < 6.0) tesla += 0.05; 
-        } else {
-            if (tesla > 1.2) tesla -= 0.02; 
-        }
+        const bool boost = emergency_active || fuel < 3.0 || mach > 25.0;
+        tesla = std::clamp(tesla + (boost ? 0.05 : -0.02),
+                           Xilon::MIN_FIELD, Xilon::MAX_FIELD);
 
         csv << time << "," << mach << "," << tesla << "," << grid[0][0].temp << "," 
             << grid[Xilon::ROWS-1][0].temp << "," << fuel << "," << (emergency_active ? 1 : 0) << "\n";
-    } // <--- Aici se închide funcția process
-}; // <--- ACEASTA ESTE ACOLADA CARE ÎȚI LIPSEȘTE (închide clasa XilonAegis)
-int main() {
+    }
+};
+
+int main(int argc, char** argv) try {
+    const bool fault = argc == 2 && std::string_view(argv[1]) == "--stuck-valve";
+    if (argc != 1 && !fault) {
+        std::cerr << "Utilizare: xilon [--stuck-valve]\n";
+        return 2;
+    }
     XilonAegis ship;
+    ship.grid[0][0].valve_stuck = fault;
     double t = 0.0;
-    double current_tesla = 1.2;
+    double current_tesla = Xilon::MIN_FIELD;
 
     std::cout << "Lansare Secventa Xilon Alpha 10.1...\n";
     for (int i = 0; i <= 10000; ++i) {
@@ -122,6 +134,10 @@ int main() {
         t += Xilon::DT;
         if (mach <= 10.0) break;
     }
+    ship.csv.close();
     std::cout << "Misiune incheiata cu succes. Raport generat.\n";
     return 0;
+} catch (const std::ios_base::failure& error) {
+    std::cerr << "Eroare CSV: " << error.what() << '\n';
+    return 1;
 }
